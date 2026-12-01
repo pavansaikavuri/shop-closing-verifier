@@ -14,6 +14,7 @@ export function App() {
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   const activeItems = getActiveItems(app.config);
+  const remaining = Math.max(0, app.summary.total - app.summary.verified);
 
   function handleConfirmNewClosing() {
     app.startNewClosing();
@@ -24,16 +25,22 @@ export function App() {
     <div className="app-shell">
       <header className="top-header">
         <div className="header-row">
-          <h1 className="app-title">Shop Closing Verifier</h1>
+          <h1 className="app-title">Shop closing check</h1>
           <span className="date-pill">{app.session.dateKey}</span>
         </div>
         {activeTab === 'checklist' && (
           <>
             <div className="progress-row">
-              <span data-testid="progress-summary">
-                {app.summary.verified} / {app.summary.total} verified
+              <span className="progress-strong" data-testid="progress-summary">
+                {app.summary.verified} of {app.summary.total} verified
               </span>
-              <span>{Math.round((app.summary.verified / Math.max(1, app.summary.total)) * 100)}%</span>
+              <span>
+                {app.isCompleted
+                  ? 'Closed for the night'
+                  : remaining === 0
+                    ? 'Ready to close'
+                    : `${remaining} left`}
+              </span>
             </div>
             <div className="progress-track" aria-hidden="true">
               <div
@@ -49,17 +56,18 @@ export function App() {
         <main className="main-content">
           {app.isCompleted && (
             <section className="completed-card" aria-live="polite">
-              <h2>Shop Closed &amp; Verified</h2>
+              <h2>Shop closed and verified</h2>
               <p>
-                Finished at {formatTime(app.session.completedAt)} • Duration{' '}
+                Finished at {formatTime(app.session.completedAt)}, took{' '}
                 {formatDuration(
                   new Date(app.session.completedAt!).getTime() -
                     new Date(app.session.startedAt).getTime()
                 )}
+                .
               </p>
               <button type="button" className="btn btn-primary" onClick={handleConfirmNewClosing}>
                 <RotateCcw size={18} />
-                Start New Closing
+                Start new closing
               </button>
             </section>
           )}
@@ -76,24 +84,26 @@ export function App() {
                 <div className="section-header">
                   <h2 className="section-title">{section.title}</h2>
                   <span className="section-count">
-                    {sectionVerified}/{sectionItems.length}
+                    {sectionVerified} of {sectionItems.length}
                   </span>
                 </div>
                 <p className="section-desc">{section.description}</p>
-                {sectionItems.map((item) => (
-                  <ChecklistItemCard
-                    key={item.id}
-                    item={item}
-                    session={app.session}
-                    disabled={app.isCompleted}
-                    photoUrls={app.photoUrls}
-                    onAdvance={app.advanceItem}
-                    onUndo={app.undoItem}
-                    onNoteChange={app.setNote}
-                    onPhotoAdd={(id, file) => void app.addPhoto(id, file)}
-                    onPhotoRemove={(id, pid) => void app.removePhoto(id, pid)}
-                  />
-                ))}
+                <div className="ledger-group">
+                  {sectionItems.map((item) => (
+                    <ChecklistItemCard
+                      key={item.id}
+                      item={item}
+                      session={app.session}
+                      disabled={app.isCompleted}
+                      photoUrls={app.photoUrls}
+                      onAdvance={app.advanceItem}
+                      onUndo={app.undoItem}
+                      onNoteChange={app.setNote}
+                      onPhotoAdd={(id, file) => void app.addPhoto(id, file)}
+                      onPhotoRemove={(id, pid) => void app.removePhoto(id, pid)}
+                    />
+                  ))}
+                </div>
               </section>
             );
           })}
@@ -107,7 +117,7 @@ export function App() {
                 onClick={app.completeClosing}
               >
                 <ShieldCheck size={20} />
-                Complete Closing
+                Complete closing
               </button>
 
               {app.summary.verified > 0 && !confirmResetOpen && (
@@ -117,7 +127,7 @@ export function App() {
                   onClick={() => setConfirmResetOpen(true)}
                 >
                   <RotateCcw size={16} />
-                  Start New Closing
+                  Start new closing
                 </button>
               )}
 
@@ -130,7 +140,7 @@ export function App() {
                       className="btn btn-danger-ghost"
                       onClick={handleConfirmNewClosing}
                     >
-                      Confirm Reset
+                      Confirm reset
                     </button>
                     <button
                       type="button"

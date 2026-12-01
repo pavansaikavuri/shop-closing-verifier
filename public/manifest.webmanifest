@@ -1,12 +1,12 @@
 {
-  "name": "Shop Closing Verifier",
-  "short_name": "Shop Close",
-  "description": "Nightly shop closing checklist with two-step lock verification, switch safety badges, and offline history.",
+  "name": "Shop closing check",
+  "short_name": "Shop close",
+  "description": "Nightly shop closing checklist with two-step lock checks, switch safety labels, and offline history.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0b0f14",
-  "theme_color": "#0b0f14",
+  "background_color": "#0e1012",
+  "theme_color": "#0e1012",
   "icons": [
     {
       "src": "/icon.svg",

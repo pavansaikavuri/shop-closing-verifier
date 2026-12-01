@@ -11,13 +11,15 @@ function getPrimaryAction(
   if (state === 'verified') return null;
   if (item.kind === 'lock') {
     return state === 'locked_step1'
-      ? { label: 'Step 2: Pull-Test Verified', className: 'btn btn-step2', icon: 'shield' }
-      : { label: 'Step 1: Mark Locked', className: 'btn btn-primary', icon: 'lock' };
+      ? { label: 'Confirm tug-test', className: 'btn btn-step2', icon: 'shield' }
+      : { label: 'Mark locked', className: 'btn btn-primary', icon: 'lock' };
   }
   const label =
     item.kind === 'switch'
-      ? `Verify ${item.switchTarget === 'ON' ? 'Stayed ON' : 'Switched OFF'}`
-      : 'Verify Done';
+      ? item.switchTarget === 'ON'
+        ? 'Confirm on'
+        : 'Confirm off'
+      : 'Verify done';
   return { label, className: 'btn btn-primary', icon: 'check' };
 }
 
@@ -50,8 +52,8 @@ export function ChecklistItemCard({
   const isMustBeOn = item.kind === 'switch' && item.switchTarget === 'ON';
   const primaryAction = getPrimaryAction(item, progress.state);
 
-  const cardClass = [
-    'item-card',
+  const rowClass = [
+    'ledger-row',
     isMustBeOn && !isVerified ? 'is-must-on' : '',
     isStep1 ? 'is-step1' : '',
     isVerified ? 'is-verified' : '',
@@ -68,19 +70,19 @@ export function ChecklistItemCard({
   }
 
   return (
-    <article className={cardClass} data-testid={`item-${item.id}`}>
+    <article className={rowClass} data-testid={`item-${item.id}`}>
       <div className="item-top">
         <div>
           <div className="item-label">{item.label}</div>
           <div className="item-badges">
-            {isMustBeOn && <span className="badge badge-on">MUST BE ON</span>}
+            {isMustBeOn && <span className="badge badge-on">Keep on</span>}
             {item.kind === 'switch' && item.switchTarget === 'OFF' && (
-              <span className="badge badge-off">MUST BE OFF</span>
+              <span className="badge badge-off">Turn off</span>
             )}
             {item.kind === 'lock' && progress.state === 'pending' && (
-              <span className="badge badge-lock">2-Step Lock</span>
+              <span className="badge badge-lock">Two-step lock</span>
             )}
-            {isStep1 && <span className="badge badge-step1">Pull-Test Required</span>}
+            {isStep1 && <span className="badge badge-step1">Tug-test next</span>}
             {isVerified && <span className="badge badge-verified">Verified</span>}
           </div>
         </div>
@@ -91,10 +93,10 @@ export function ChecklistItemCard({
             className="btn btn-icon-pill"
             onClick={() => setIsNotesOpen((v) => !v)}
             aria-expanded={isNotesOpen}
-            aria-label="Note / Photo"
+            aria-label="Note or photo"
           >
             <MessageSquarePlus size={15} />
-            <span>Note / Photo</span>
+            <span>Note</span>
           </button>
         )}
       </div>
@@ -113,14 +115,14 @@ export function ChecklistItemCard({
           <input
             type="text"
             className="input"
-            placeholder="Add optional note (e.g., padlock stiff)..."
+            placeholder="Add a note (for example, padlock is stiff)"
             value={progress.note ?? ''}
             onChange={(e) => onNoteChange(item.id, e.target.value)}
           />
           <div className="extras-row">
             <label className="btn btn-ghost file-btn">
               <Camera size={16} />
-              <span>Attach / Snap Photo</span>
+              <span>Attach or snap photo</span>
               <input
                 type="file"
                 accept="image/*"
@@ -139,40 +141,35 @@ export function ChecklistItemCard({
         </div>
       )}
 
-      <div className="item-actions">
-        {primaryAction && (
-          <button
-            type="button"
-            className={primaryAction.className}
-            disabled={disabled}
-            onClick={() => onAdvance(item)}
-          >
-            {primaryAction.icon === 'lock' && <Lock size={18} />}
-            {primaryAction.icon === 'shield' && <ShieldCheck size={18} />}
-            {primaryAction.icon === 'check' && <CheckCircle2 size={18} />}
-            {primaryAction.label}
-          </button>
-        )}
+      {(primaryAction || (!disabled && isStep1) || isVerified) && (
+        <div className="item-actions">
+          {primaryAction && (
+            <button
+              type="button"
+              className={primaryAction.className}
+              disabled={disabled}
+              onClick={() => onAdvance(item)}
+            >
+              {primaryAction.icon === 'lock' && <Lock size={18} />}
+              {primaryAction.icon === 'shield' && <ShieldCheck size={18} />}
+              {primaryAction.icon === 'check' && <CheckCircle2 size={18} />}
+              {primaryAction.label}
+            </button>
+          )}
 
-        {isVerified && (
-          <button type="button" className="btn btn-verified" disabled>
-            <CheckCircle2 size={18} />
-            Verified
-          </button>
-        )}
-
-        {!disabled && (isStep1 || isVerified) && (
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => onUndo(item.id)}
-            aria-label={`Reset ${item.label}`}
-          >
-            <RotateCcw size={16} />
-            Undo
-          </button>
-        )}
-      </div>
+          {!disabled && (isStep1 || isVerified) && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => onUndo(item.id)}
+              aria-label={`Reset ${item.label}`}
+            >
+              <RotateCcw size={16} />
+              Undo
+            </button>
+          )}
+        </div>
+      )}
     </article>
   );
 }

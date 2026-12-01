@@ -49,24 +49,24 @@ export function SettingsView({
         <h2 className="section-title">Settings</h2>
       </div>
 
-      <section className="item-card">
+      <section className="panel-box">
         <div className="item-label">Appearance</div>
-        <p className="item-hint">High-contrast dark mode is default for night closing.</p>
+        <p className="item-hint">Dark mode reduces glare when closing up outside at night.</p>
         <button type="button" className="btn btn-primary" onClick={onToggleTheme}>
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-          {theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          {theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         </button>
       </section>
 
-      <form className="item-card" onSubmit={handleSubmit}>
-        <div className="item-label">Add New Checklist Item or Switch</div>
+      <form className="panel-box" onSubmit={handleSubmit}>
+        <div className="item-label">Add checklist item or switch</div>
 
         <label className="field">
           <span>Item label</span>
           <input
             type="text"
             className="input"
-            placeholder="e.g., Back Room Exhaust Fan"
+            placeholder="Back room exhaust fan"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             required
@@ -96,9 +96,9 @@ export function SettingsView({
               value={kind}
               onChange={(e) => setKind(e.target.value as ItemKind)}
             >
-              <option value="switch">Switch (ON/OFF)</option>
-              <option value="lock">2-Step Lock</option>
-              <option value="check">Standard Check</option>
+              <option value="switch">Switch (on or off)</option>
+              <option value="lock">Two-step lock</option>
+              <option value="check">Standard check</option>
             </select>
           </label>
         </div>
@@ -111,18 +111,18 @@ export function SettingsView({
               value={switchTarget}
               onChange={(e) => setSwitchTarget(e.target.value as SwitchTarget)}
             >
-              <option value="OFF">MUST BE OFF</option>
-              <option value="ON">MUST BE ON</option>
+              <option value="OFF">Turn off</option>
+              <option value="ON">Keep on</option>
             </select>
           </label>
         )}
 
         <label className="field">
-          <span>Location / hint (optional)</span>
+          <span>Location or hint (optional)</span>
           <input
             type="text"
             className="input"
-            placeholder="e.g., Main switchboard top-right"
+            placeholder="Main switchboard, top right"
             value={hint}
             onChange={(e) => setHint(e.target.value)}
           />
@@ -133,7 +133,7 @@ export function SettingsView({
           <input
             type="text"
             className="input"
-            placeholder="e.g., Do not turn off fridge next to it"
+            placeholder="Do not turn off the fridge switch next to it"
             value={warning}
             onChange={(e) => setWarning(e.target.value)}
           />
@@ -141,13 +141,13 @@ export function SettingsView({
 
         <button type="submit" className="btn btn-primary">
           <Plus size={18} />
-          Add Checklist Item
+          Add checklist item
         </button>
       </form>
 
       <section className="section-block">
         <div className="section-header">
-          <h3 className="section-title">Edit Existing Items &amp; Switches</h3>
+          <h3 className="section-title">Existing items and switches</h3>
           <span className="section-count">{config.items.length} items</span>
         </div>
 
@@ -157,96 +157,98 @@ export function SettingsView({
           return (
             <div key={section.id} className="section-block">
               <p className="section-desc">{section.title}</p>
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="item-card"
-                  data-testid={`setting-item-${item.id}`}
-                >
-                  <label className="field">
-                    <span>Label</span>
-                    <input
-                      type="text"
-                      className="input"
-                      value={item.label}
-                      onChange={(e) => onUpdateItem(item.id, { label: e.target.value })}
-                    />
-                  </label>
-
-                  <div className="field-row">
+              <div className="ledger-group">
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="ledger-row"
+                    data-testid={`setting-item-${item.id}`}
+                  >
                     <label className="field">
-                      <span>Type</span>
-                      <select
+                      <span>Label</span>
+                      <input
+                        type="text"
                         className="input"
-                        value={item.kind}
-                        onChange={(e) => {
-                          const nextKind = e.target.value as ItemKind;
-                          onUpdateItem(item.id, {
-                            kind: nextKind,
-                            switchTarget:
-                              nextKind === 'switch' ? item.switchTarget ?? 'OFF' : undefined,
-                          });
-                        }}
-                      >
-                        <option value="switch">Switch</option>
-                        <option value="lock">2-Step Lock</option>
-                        <option value="check">Check</option>
-                      </select>
+                        value={item.label}
+                        onChange={(e) => onUpdateItem(item.id, { label: e.target.value })}
+                      />
                     </label>
 
-                    {item.kind === 'switch' && (
+                    <div className="field-row">
                       <label className="field">
-                        <span>Target state</span>
+                        <span>Type</span>
                         <select
                           className="input"
-                          value={item.switchTarget ?? 'OFF'}
-                          onChange={(e) =>
+                          value={item.kind}
+                          onChange={(e) => {
+                            const nextKind = e.target.value as ItemKind;
                             onUpdateItem(item.id, {
-                              switchTarget: e.target.value as SwitchTarget,
-                            })
-                          }
+                              kind: nextKind,
+                              switchTarget:
+                                nextKind === 'switch' ? item.switchTarget ?? 'OFF' : undefined,
+                            });
+                          }}
                         >
-                          <option value="OFF">MUST BE OFF</option>
-                          <option value="ON">MUST BE ON</option>
+                          <option value="switch">Switch</option>
+                          <option value="lock">Two-step lock</option>
+                          <option value="check">Check</option>
                         </select>
                       </label>
-                    )}
-                  </div>
 
-                  <div className="item-actions">
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => onUpdateItem(item.id, { hidden: !item.hidden })}
-                    >
-                      {item.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
-                      {item.hidden ? 'Show' : 'Hide'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger-ghost"
-                      onClick={() => onDeleteItem(item.id)}
-                    >
-                      <Trash2 size={16} />
-                      Remove
-                    </button>
+                      {item.kind === 'switch' && (
+                        <label className="field">
+                          <span>Target state</span>
+                          <select
+                            className="input"
+                            value={item.switchTarget ?? 'OFF'}
+                            onChange={(e) =>
+                              onUpdateItem(item.id, {
+                                switchTarget: e.target.value as SwitchTarget,
+                              })
+                            }
+                          >
+                            <option value="OFF">Turn off</option>
+                            <option value="ON">Keep on</option>
+                          </select>
+                        </label>
+                      )}
+                    </div>
+
+                    <div className="item-actions">
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => onUpdateItem(item.id, { hidden: !item.hidden })}
+                      >
+                        {item.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
+                        {item.hidden ? 'Show' : 'Hide'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger-ghost"
+                        onClick={() => onDeleteItem(item.id)}
+                      >
+                        <Trash2 size={16} />
+                        Remove
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           );
         })}
       </section>
 
-      <section className="item-card">
-        <div className="item-label">Reset Checklist Template</div>
+      <section className="panel-box">
+        <div className="item-label">Reset checklist template</div>
         <p className="item-hint">
-          Restores the default 16 shop items (outside goods, default switches, 2 doors, 3 shutters,
+          Restores the 16 default items (outside goods, switches, two doors, three shutters, and
           outside fridge).
         </p>
         <button type="button" className="btn btn-ghost" onClick={onRestoreDefaults}>
           <RotateCcw size={16} />
-          Restore Default Shop Checklist
+          Restore default checklist
         </button>
       </section>
     </main>

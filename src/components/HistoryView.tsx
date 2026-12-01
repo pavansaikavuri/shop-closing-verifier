@@ -12,9 +12,9 @@ export function formatDuration(durationMs: number): string {
 }
 
 export function formatTime(iso?: string): string {
-  if (!iso) return '—';
+  if (!iso) return 'Unknown';
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime())) return 'Unknown';
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
@@ -30,28 +30,28 @@ export function HistoryView({
   const [expandedId, setExpandedId] = useState<string | null>(entries[0]?.id ?? null);
 
   return (
-    <div className="main-content">
+    <main className="main-content">
       <div className="section-header">
-        <h2 className="section-title">Closing History</h2>
+        <h2 className="section-title">Closing history</h2>
         {entries.length > 0 && (
           <button type="button" className="btn btn-ghost" onClick={onClearHistory}>
             <Trash2 size={15} />
-            Clear All
+            Clear all
           </button>
         )}
       </div>
 
       {entries.length === 0 ? (
         <div className="empty-card">
-          <CalendarCheck2 size={28} />
-          <p>No completed closings yet. Finish tonight&apos;s checklist to save your first log.</p>
+          <CalendarCheck2 size={26} />
+          <p>No closings recorded yet. Finish tonight&apos;s checklist to save your first log.</p>
         </div>
       ) : (
         <div className="history-list" data-testid="history-list">
           {entries.map((entry) => {
             const isExpanded = expandedId === entry.id;
             return (
-              <article key={entry.id} className="item-card">
+              <article key={entry.id} className="panel-box">
                 <button
                   type="button"
                   className="history-summary-btn"
@@ -62,7 +62,6 @@ export function HistoryView({
                     <div className="item-label">{entry.dateKey}</div>
                     <div className="history-meta">
                       <span>Closed at {formatTime(entry.completedAt)}</span>
-                      <span>•</span>
                       <span>
                         <Clock size={12} style={{ verticalAlign: 'middle' }} />{' '}
                         {formatDuration(entry.durationMs)}
@@ -71,7 +70,7 @@ export function HistoryView({
                   </div>
                   <div className="history-right">
                     <span className="badge badge-verified">
-                      {entry.verifiedCount} / {entry.totalCount} verified
+                      {entry.verifiedCount} of {entry.totalCount} verified
                     </span>
                     {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                   </div>
@@ -100,6 +99,6 @@ export function HistoryView({
           })}
         </div>
       )}
-    </div>
+    </main>
   );
 }
