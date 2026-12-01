@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Moon, Plus, RotateCcw, Sun, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Moon, Plus, RotateCcw, Sun, Trash2 } from 'lucide-react';
 import type { ChecklistItemConfig, ItemKind, ShopConfig, SwitchTarget, ThemeMode } from '../types';
 
 export function SettingsView({
@@ -214,6 +214,14 @@ export function SettingsView({
                   </div>
 
                   <div className="item-actions">
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => onUpdateItem(item.id, { hidden: !item.hidden })}
+                    >
+                      {item.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
+                      {item.hidden ? 'Show' : 'Hide'}
+                    </button>
                     <button
                       type="button"
                       className="btn btn-danger-ghost"

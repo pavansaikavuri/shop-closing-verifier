@@ -1,9 +1,32 @@
-const CACHE_NAME = 'shop-closing-v1';
-const SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'shop-closing-v2';
+const BASE_SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+
+async function precacheShellAndAssets(cache) {
+  await cache.addAll(BASE_SHELL_URLS);
+  try {
+    const res = await fetch('/index.html', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const html = await res.text();
+    const assetUrls = new Set();
+    const attrRegex = /(?:src|href)=["'](\/assets\/[^"']+)["']/g;
+    let match;
+    while ((match = attrRegex.exec(html)) !== null) {
+      assetUrls.add(match[1]);
+    }
+    if (assetUrls.size > 0) {
+      await cache.addAll([...assetUrls]);
+    }
+  } catch {
+    // Base shell URLs remain cached even if asset discovery fails
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_URLS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => precacheShellAndAssets(cache))
+      .then(() => self.skipWaiting())
   );
 });
 

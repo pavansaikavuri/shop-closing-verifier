@@ -25,7 +25,7 @@ export const DEFAULT_SHOP_CONFIG: ShopConfig = {
     {
       id: 'outside-fridge',
       title: 'Outside Fridge (2 Locks)',
-      description: 'Verify both padlocks on the outside fridge are locked and tug-tested.',
+      description: 'Verify outside fridge power stays ON and both padlocks are locked and tug-tested.',
     },
   ],
   items: [
@@ -70,11 +70,11 @@ export const DEFAULT_SHOP_CONFIG: ShopConfig = {
     },
     {
       id: 'switch-outside-fridge',
-      sectionId: 'switches',
+      sectionId: 'outside-fridge',
       label: 'Outside Fridge Power',
       kind: 'switch',
       switchTarget: 'ON',
-      warning: 'Keep ON overnight — verify before pulling shutters down.',
+      warning: 'Keep ON overnight — verify before leaving.',
     },
     {
       id: 'door-inside',

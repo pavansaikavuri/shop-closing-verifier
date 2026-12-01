@@ -20,6 +20,7 @@ export interface ChecklistItemConfig {
   switchTarget?: SwitchTarget;
   hint?: string;
   warning?: string;
+  hidden?: boolean;
 }
 
 export interface ShopConfig {

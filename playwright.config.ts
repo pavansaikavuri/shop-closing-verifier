@@ -13,9 +13,9 @@ export default defineConfig({
     ...devices['Pixel 7'],
   },
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4173',
+    command: 'npm run preview:e2e',
     url: 'http://127.0.0.1:4173',
-    reuseExistingServer: true,
-    timeout: 30_000,
+    reuseExistingServer: false,
+    timeout: 45_000,
   },
 });

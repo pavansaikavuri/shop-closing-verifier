@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CalendarCheck2, ChevronDown, ChevronUp, Clock, Trash2 } from 'lucide-react';
 import type { HistoryEntry } from '../types';
+import { PhotoGallery } from './PhotoGallery';
 
 export function formatDuration(durationMs: number): string {
   const totalSeconds = Math.max(0, Math.round(durationMs / 1000));
@@ -85,20 +86,11 @@ export function HistoryView({
                           <span className="history-item-time">{formatTime(snap.updatedAt)}</span>
                         </div>
                         {snap.note && <div className="history-item-note">Note: {snap.note}</div>}
-                        {snap.photoIds && snap.photoIds.length > 0 && (
-                          <div className="photo-grid">
-                            {snap.photoIds.map((pid) =>
-                              photoUrls[pid] ? (
-                                <img
-                                  key={pid}
-                                  src={photoUrls[pid]}
-                                  alt={`Proof for ${snap.label}`}
-                                  className="photo-thumb"
-                                />
-                              ) : null
-                            )}
-                          </div>
-                        )}
+                        <PhotoGallery
+                          photoIds={snap.photoIds}
+                          photoUrls={photoUrls}
+                          itemLabel={snap.label}
+                        />
                       </div>
                     ))}
                   </div>

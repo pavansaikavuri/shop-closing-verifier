@@ -181,6 +181,11 @@ textarea {
   background: linear-gradient(180deg, var(--amber-bg), var(--surface));
 }
 
+.item-card.is-must-on {
+  border-color: var(--amber-border);
+  border-left: 4px solid var(--amber);
+}
+
 .item-card.is-verified {
   border-color: var(--emerald-border);
   background: linear-gradient(180deg, var(--emerald-bg), var(--surface));
@@ -586,6 +591,25 @@ textarea {
   justify-content: center;
   cursor: pointer;
 }
+
+.footer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirm-box {
+  background: var(--surface);
+  border: 1px solid var(--rose-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 
 
 

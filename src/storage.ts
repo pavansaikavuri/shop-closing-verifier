@@ -74,36 +74,45 @@ function openPhotoDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function savePhotoBlob(photoId: string, blob: Blob): Promise<void> {
+async function withPhotoStore<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
   const db = await openPhotoDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(PHOTO_STORE_NAME, 'readwrite');
-    tx.objectStore(PHOTO_STORE_NAME).put(blob, photoId);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(PHOTO_STORE_NAME, mode);
+      const req = run(tx.objectStore(PHOTO_STORE_NAME));
+      let result: T;
+      req.onsuccess = () => {
+        result = req.result;
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = () => reject(tx.error ?? req.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function savePhotoBlob(photoId: string, blob: Blob): Promise<void> {
+  await withPhotoStore('readwrite', (store) => store.put(blob, photoId));
 }
 
 export async function loadPhotoBlob(photoId: string): Promise<Blob | null> {
-  const db = await openPhotoDb();
-  const result = await new Promise<Blob | null>((resolve, reject) => {
-    const tx = db.transaction(PHOTO_STORE_NAME, 'readonly');
-    const req = tx.objectStore(PHOTO_STORE_NAME).get(photoId);
-    req.onsuccess = () => resolve((req.result as Blob | undefined) ?? null);
-    req.onerror = () => reject(req.error);
-  });
-  db.close();
-  return result;
+  const result = await withPhotoStore<Blob | undefined>('readonly', (store) => store.get(photoId));
+  return result ?? null;
 }
 
 export async function deletePhotoBlob(photoId: string): Promise<void> {
-  const db = await openPhotoDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(PHOTO_STORE_NAME, 'readwrite');
-    tx.objectStore(PHOTO_STORE_NAME).delete(photoId);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
+  await withPhotoStore('readwrite', (store) => store.delete(photoId));
+}
+
+export async function pruneOrphanedPhotoBlobs(referencedIds: Set<string>): Promise<void> {
+  const allKeys = await withPhotoStore<IDBValidKey[]>('readonly', (store) => store.getAllKeys());
+  for (const key of allKeys) {
+    if (typeof key === 'string' && !referencedIds.has(key)) {
+      await deletePhotoBlob(key).catch(() => undefined);
+    }
+  }
 }

@@ -14,6 +14,10 @@ export function getLocalDateKey(now: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+export function getActiveItems(config: ShopConfig): ChecklistItemConfig[] {
+  return config.items.filter((item) => !item.hidden);
+}
+
 export function createSession(config: ShopConfig, now: Date = new Date()): ClosingSession {
   const items: Record<string, ItemProgress> = {};
   for (const item of config.items) {
@@ -27,10 +31,23 @@ export function createSession(config: ShopConfig, now: Date = new Date()): Closi
   };
 }
 
-export function syncSessionWithConfig(session: ClosingSession, config: ShopConfig): ClosingSession {
+export function syncSessionWithConfig(
+  session: ClosingSession,
+  config: ShopConfig,
+  resetItemIds?: Set<string>
+): ClosingSession {
   const nextItems: Record<string, ItemProgress> = {};
   for (const item of config.items) {
-    nextItems[item.id] = session.items[item.id] ?? { state: 'pending' };
+    if (resetItemIds?.has(item.id)) {
+      const existing = session.items[item.id];
+      nextItems[item.id] = {
+        state: 'pending',
+        note: existing?.note,
+        photoIds: existing?.photoIds,
+      };
+    } else {
+      nextItems[item.id] = session.items[item.id] ?? { state: 'pending' };
+    }
   }
   return {
     ...session,
@@ -54,38 +71,39 @@ export function getItemProgress(session: ClosingSession, itemId: string): ItemPr
   return session.items[itemId] ?? { state: 'pending' };
 }
 
-export function setItemState(
+function updateItemProgress(
   session: ClosingSession,
   itemId: string,
-  state: VerificationState,
-  now: Date = new Date()
+  updater: (current: ItemProgress) => ItemProgress
 ): ClosingSession {
   const current = getItemProgress(session, itemId);
   return {
     ...session,
     items: {
       ...session.items,
-      [itemId]: {
-        ...current,
-        state,
-        updatedAt: state === 'pending' ? undefined : now.toISOString(),
-      },
+      [itemId]: updater(current),
     },
   };
 }
 
+export function setItemState(
+  session: ClosingSession,
+  itemId: string,
+  state: VerificationState,
+  now: Date = new Date()
+): ClosingSession {
+  return updateItemProgress(session, itemId, (current) => ({
+    ...current,
+    state,
+    updatedAt: state === 'pending' ? undefined : now.toISOString(),
+  }));
+}
+
 export function setItemNote(session: ClosingSession, itemId: string, note: string): ClosingSession {
-  const current = getItemProgress(session, itemId);
-  return {
-    ...session,
-    items: {
-      ...session.items,
-      [itemId]: {
-        ...current,
-        note: note || undefined,
-      },
-    },
-  };
+  return updateItemProgress(session, itemId, (current) => ({
+    ...current,
+    note: note || undefined,
+  }));
 }
 
 export function addItemPhoto(
@@ -93,18 +111,10 @@ export function addItemPhoto(
   itemId: string,
   photoId: string
 ): ClosingSession {
-  const current = getItemProgress(session, itemId);
-  const existing = current.photoIds ?? [];
-  return {
-    ...session,
-    items: {
-      ...session.items,
-      [itemId]: {
-        ...current,
-        photoIds: [...existing, photoId],
-      },
-    },
-  };
+  return updateItemProgress(session, itemId, (current) => ({
+    ...current,
+    photoIds: [...(current.photoIds ?? []), photoId],
+  }));
 }
 
 export function removeItemPhoto(
@@ -112,18 +122,13 @@ export function removeItemPhoto(
   itemId: string,
   photoId: string
 ): ClosingSession {
-  const current = getItemProgress(session, itemId);
-  const next = (current.photoIds ?? []).filter((id) => id !== photoId);
-  return {
-    ...session,
-    items: {
-      ...session.items,
-      [itemId]: {
-        ...current,
-        photoIds: next.length > 0 ? next : undefined,
-      },
-    },
-  };
+  return updateItemProgress(session, itemId, (current) => {
+    const next = (current.photoIds ?? []).filter((id) => id !== photoId);
+    return {
+      ...current,
+      photoIds: next.length > 0 ? next : undefined,
+    };
+  });
 }
 
 export function advanceItemVerification(
@@ -149,9 +154,10 @@ export function countProgress(session: ClosingSession, config: ShopConfig): {
   total: number;
   allVerified: boolean;
 } {
-  const total = config.items.length;
+  const activeItems = getActiveItems(config);
+  const total = activeItems.length;
   let verified = 0;
-  for (const item of config.items) {
+  for (const item of activeItems) {
     if (getItemProgress(session, item.id).state === 'verified') {
       verified += 1;
     }
@@ -169,6 +175,7 @@ export function buildHistoryEntry(
   completedAt: Date = new Date()
 ): HistoryEntry {
   const sectionTitles = new Map(config.sections.map((s) => [s.id, s.title]));
+  const activeItems = getActiveItems(config);
   const startMs = new Date(session.startedAt).getTime();
   const endMs = completedAt.getTime();
   const durationMs = Math.max(0, endMs - startMs);
@@ -182,7 +189,7 @@ export function buildHistoryEntry(
     durationMs,
     totalCount: progress.total,
     verifiedCount: progress.verified,
-    snapshot: config.items.map((item) => {
+    snapshot: activeItems.map((item) => {
       const itemState = getItemProgress(session, item.id);
       return {
         id: item.id,
@@ -197,4 +204,20 @@ export function buildHistoryEntry(
       };
     }),
   };
+}
+
+export function collectReferencedPhotoIds(
+  session: ClosingSession,
+  history: HistoryEntry[]
+): Set<string> {
+  const ids = new Set<string>();
+  for (const progress of Object.values(session.items)) {
+    for (const pid of progress.photoIds ?? []) ids.add(pid);
+  }
+  for (const entry of history) {
+    for (const snap of entry.snapshot) {
+      for (const pid of snap.photoIds ?? []) ids.add(pid);
+    }
+  }
+  return ids;
 }

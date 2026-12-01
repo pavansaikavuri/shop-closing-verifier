@@ -1,7 +1,25 @@
 import { useState, type ChangeEvent } from 'react';
-import { Camera, CheckCircle2, Lock, MessageSquarePlus, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { Camera, CheckCircle2, Lock, MessageSquarePlus, RotateCcw, ShieldCheck } from 'lucide-react';
 import { getItemProgress } from '../session';
-import type { ChecklistItemConfig, ClosingSession } from '../types';
+import type { ChecklistItemConfig, ClosingSession, VerificationState } from '../types';
+import { PhotoGallery } from './PhotoGallery';
+
+function getPrimaryAction(
+  item: ChecklistItemConfig,
+  state: VerificationState
+): { label: string; className: string; icon: 'check' | 'lock' | 'shield' } | null {
+  if (state === 'verified') return null;
+  if (item.kind === 'lock') {
+    return state === 'locked_step1'
+      ? { label: 'Step 2: Pull-Test Verified', className: 'btn btn-step2', icon: 'shield' }
+      : { label: 'Step 1: Mark Locked', className: 'btn btn-primary', icon: 'lock' };
+  }
+  const label =
+    item.kind === 'switch'
+      ? `Verify ${item.switchTarget === 'ON' ? 'Stayed ON' : 'Switched OFF'}`
+      : 'Verify Done';
+  return { label, className: 'btn btn-primary', icon: 'check' };
+}
 
 export function ChecklistItemCard({
   item,
@@ -25,14 +43,16 @@ export function ChecklistItemCard({
   onPhotoRemove: (itemId: string, photoId: string) => void;
 }) {
   const progress = getItemProgress(session, item.id);
-  const hasExtras = Boolean(progress.note || (progress.photoIds && progress.photoIds.length > 0));
-  const [extrasOpen, setExtrasOpen] = useState(false);
+  const [isNotesOpen, setIsNotesOpen] = useState(false);
 
   const isStep1 = progress.state === 'locked_step1';
   const isVerified = progress.state === 'verified';
+  const isMustBeOn = item.kind === 'switch' && item.switchTarget === 'ON';
+  const primaryAction = getPrimaryAction(item, progress.state);
 
   const cardClass = [
     'item-card',
+    isMustBeOn && !isVerified ? 'is-must-on' : '',
     isStep1 ? 'is-step1' : '',
     isVerified ? 'is-verified' : '',
   ]
@@ -53,13 +73,11 @@ export function ChecklistItemCard({
         <div>
           <div className="item-label">{item.label}</div>
           <div className="item-badges">
-            {item.kind === 'switch' && item.switchTarget === 'ON' && (
-              <span className="badge badge-on">MUST BE ON</span>
-            )}
+            {isMustBeOn && <span className="badge badge-on">MUST BE ON</span>}
             {item.kind === 'switch' && item.switchTarget === 'OFF' && (
               <span className="badge badge-off">MUST BE OFF</span>
             )}
-            {item.kind === 'lock' && !isStep1 && !isVerified && (
+            {item.kind === 'lock' && progress.state === 'pending' && (
               <span className="badge badge-lock">2-Step Lock</span>
             )}
             {isStep1 && <span className="badge badge-step1">Pull-Test Required</span>}
@@ -71,8 +89,8 @@ export function ChecklistItemCard({
           <button
             type="button"
             className="btn btn-icon-pill"
-            onClick={() => setExtrasOpen((v) => !v)}
-            aria-expanded={extrasOpen}
+            onClick={() => setIsNotesOpen((v) => !v)}
+            aria-expanded={isNotesOpen}
             aria-label="Note / Photo"
           >
             <MessageSquarePlus size={15} />
@@ -84,26 +102,13 @@ export function ChecklistItemCard({
       {item.warning && <p className="item-warning">{item.warning}</p>}
       {item.hint && <p className="item-hint">{item.hint}</p>}
 
-      {!extrasOpen && progress.note && (
-        <p className="history-item-note">Note: {progress.note}</p>
+      {!isNotesOpen && progress.note && <p className="history-item-note">Note: {progress.note}</p>}
+
+      {!isNotesOpen && (
+        <PhotoGallery photoIds={progress.photoIds} photoUrls={photoUrls} itemLabel={item.label} />
       )}
 
-      {!extrasOpen && progress.photoIds && progress.photoIds.length > 0 && (
-        <div className="photo-grid">
-          {progress.photoIds.map((pid) =>
-            photoUrls[pid] ? (
-              <img
-                key={pid}
-                src={photoUrls[pid]}
-                alt={`Proof for ${item.label}`}
-                className="photo-thumb"
-              />
-            ) : null
-          )}
-        </div>
-      )}
-
-      {(extrasOpen || (disabled && hasExtras)) && !disabled && (
+      {isNotesOpen && !disabled && (
         <div className="extras-panel">
           <input
             type="text"
@@ -125,68 +130,27 @@ export function ChecklistItemCard({
               />
             </label>
           </div>
-          {progress.photoIds && progress.photoIds.length > 0 && (
-            <div className="photo-grid">
-              {progress.photoIds.map((pid) => (
-                <div key={pid} className="photo-wrap">
-                  {photoUrls[pid] ? (
-                    <img
-                      src={photoUrls[pid]}
-                      alt={`Proof for ${item.label}`}
-                      className="photo-thumb"
-                    />
-                  ) : null}
-                  <button
-                    type="button"
-                    className="photo-remove-btn"
-                    aria-label="Remove photo"
-                    onClick={() => onPhotoRemove(item.id, pid)}
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+          <PhotoGallery
+            photoIds={progress.photoIds}
+            photoUrls={photoUrls}
+            itemLabel={item.label}
+            onRemove={(pid) => onPhotoRemove(item.id, pid)}
+          />
         </div>
       )}
 
       <div className="item-actions">
-        {!isVerified && item.kind !== 'lock' && (
+        {primaryAction && (
           <button
             type="button"
-            className="btn btn-primary"
+            className={primaryAction.className}
             disabled={disabled}
             onClick={() => onAdvance(item)}
           >
-            <CheckCircle2 size={18} />
-            {item.kind === 'switch'
-              ? `Verify ${item.switchTarget === 'ON' ? 'Stayed ON' : 'Switched OFF'}`
-              : 'Verify Done'}
-          </button>
-        )}
-
-        {item.kind === 'lock' && progress.state === 'pending' && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={disabled}
-            onClick={() => onAdvance(item)}
-          >
-            <Lock size={18} />
-            Step 1: Mark Locked
-          </button>
-        )}
-
-        {item.kind === 'lock' && isStep1 && (
-          <button
-            type="button"
-            className="btn btn-step2"
-            disabled={disabled}
-            onClick={() => onAdvance(item)}
-          >
-            <ShieldCheck size={18} />
-            Step 2: Pull-Test Verified
+            {primaryAction.icon === 'lock' && <Lock size={18} />}
+            {primaryAction.icon === 'shield' && <ShieldCheck size={18} />}
+            {primaryAction.icon === 'check' && <CheckCircle2 size={18} />}
+            {primaryAction.label}
           </button>
         )}
 
